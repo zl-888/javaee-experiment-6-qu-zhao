@@ -1,0 +1,39 @@
+version: '1.0'
+name: master-pipeline
+displayName: MasterPipeline
+
+triggers:
+  trigger: auto
+  push:
+    branches:
+      include:
+        - master
+        - main
+
+stages:
+  - name: quality
+    displayName: 质量检查
+    strategy: naturally
+    trigger: auto
+    steps:
+      - step: build@maven
+        name: quality_maven
+        displayName: Maven 质量链
+        jdkVersion: '17'
+        mavenVersion: 3.9.12
+        commands:
+          - java -version
+          - mvn -version
+          - bash ci/ci-quality.sh
+        artifacts:
+          - name: BUILD_ARTIFACT
+            path:
+              - ./target
+        strategy: {}
+
+      - step: publish@general_artifacts
+        name: publish_general_artifacts
+        displayName: 上传质量报告
+        dependArtifact: BUILD_ARTIFACT
+        artifactName: quality-reports
+        dependsOn: quality_maven
